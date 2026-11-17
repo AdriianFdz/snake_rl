@@ -109,7 +109,12 @@ def reward_to_go(rewards: list[float], gamma: float) -> torch.Tensor:
     Pista: se calcula en una sola pasada recorriendo el episodio hacia atrás.
     """
     # TODO 2
-    raise NotImplementedError("TODO 2: reward_to_go")
+    result = []
+    goal = 0
+    for r in reversed(rewards):
+        goal = r + gamma * goal
+        result.append(goal)
+    return torch.tensor(list(reversed(result)), dtype=torch.float32)
 
 
 # =========================================================================== TODO 3
