@@ -138,7 +138,33 @@ def collect_episode(env: gym.Env, policy: PolicyNet, seed: int | None = None) ->
         REINFORCE? ¿Y al baseline?
     """
     # TODO 3
-    raise NotImplementedError("TODO 3: collect_episode")
+
+    obs, info = env.reset(seed=seed)
+    obs_list, actions, log_probs, rewards = [], [], [], []
+
+    done = False
+    while not done:
+        obs_t = torch.as_tensor(obs, dtype=torch.float32)
+        dist = policy.distribution(obs_t) 
+        action = dist.sample()
+
+        obs_list.append(obs_t)
+        actions.append(action)
+        log_probs.append(dist.log_prob(action))
+
+        obs, r, terminated, truncated, info = env.step(action.item())
+        rewards.append(float(r))
+        done = terminated or truncated
+
+    return {
+        "obs": torch.stack(obs_list),
+        "actions": torch.stack(actions),
+        "log_probs": torch.stack(log_probs),
+        "rewards": rewards,
+        "return": sum(rewards),
+        "length": len(rewards),
+        "score": int(info.get("score", 0)),
+    }
 
 
 # =========================================================================== TODO 5 (red)
