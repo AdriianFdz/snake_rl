@@ -115,3 +115,25 @@ La predicción se cumple solo en parte. Come más o menos lo mismo que en la it0
 En "Cambia" sale también "código de la observación" porque la fila anterior es la it03, que descartamos. Respecto a la it02, el único cambio es el baseline.
 
 **Decisión.** Con 2 semillas no podemos decir si el baseline ayuda o no. Lo dejamos para la confirmación con 5 semillas, donde compararemos con y sin baseline. Creemos que el efecto es pequeño porque sin baseline ya normalizamos los retornos (les restamos la media), que es como un baseline sencillo. En la siguiente iteración hacemos la ablación de nuestra observación, sin baseline, para medir cuánto aporta cada rasgo.
+
+## Iteración 5 · `it05_ablacion_sin_direccion`
+
+**Hipótesis.** Queremos medir cuánto aporta cada rasgo de nuestra observación. Creemos que la dirección actual aporta poco, porque el rasgo de peligro ya marca como peligrosa la casilla de detrás (el cuello), así que el agente ya sabe hacia dónde no puede ir.
+
+**Cambio.** Solo la observación, respecto a la it02: quitamos los 4 valores de la dirección actual. Nos quedamos con el peligro y la posición de la manzana (8 valores). Sin baseline, como en la it02.
+
+    python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it05_ablacion_sin_direccion
+
+**Predicción** (antes de lanzar). Esperamos más o menos las mismas manzanas que en la it02 (unas 14–16) y que las partidas sigan acabando casi todas por cuerpo. Si baja mucho, querrá decir que la dirección sí le ayuda a planear los giros.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it05_ablacion_sin_direccion | REINFORCE | custom | sparse | 2 | 100.862 | 19,59 | [18,77, 20,42] | 19,59 | 1 % | 99 % | 0 % | baseline, código de la observación |
+
+No se cumple la predicción: esperábamos lo mismo que en la it02 y ha mejorado, de 15,61 a 19,59 manzanas, sin que los intervalos se solapen. Al principio aprende más lento (a los 25 000 pasos come solo 0,2–0,3 manzanas, frente a 7,9–12,9 en la it02), pero después llega más alto: a los 50 000 pasos ya come 20–21 manzanas. Las partidas siguen acabando casi todas por cuerpo. Al verlo jugar comió 14, 12 y 24 manzanas, y las tres acabaron por cuerpo.
+
+En «Cambia» sale «baseline» porque la fila anterior es la it04. Respecto a la it02, el único cambio es quitar la dirección.
+
+**Decisión.** La dirección actual no aporta: es redundante, porque el rasgo de peligro ya marca el cuello como peligroso, y con menos entradas la red aprende mejor. Nos quedamos con la observación sin dirección (8 valores) como diseño final. Como es un resultado con solo 2 semillas, lo confirmamos con 5 semillas y 200 000 pasos, con y sin baseline, y lo comparamos con A2C y PPO.
