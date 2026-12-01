@@ -137,3 +137,23 @@ No se cumple la predicción: esperábamos lo mismo que en la it02 y ha mejorado,
 En «Cambia» sale «baseline» porque la fila anterior es la it04. Respecto a la it02, el único cambio es quitar la dirección.
 
 **Decisión.** La dirección actual no aporta: es redundante, porque el rasgo de peligro ya marca el cuello como peligroso, y con menos entradas la red aprende mejor. Nos quedamos con la observación sin dirección (8 valores) como diseño final. Como es un resultado con solo 2 semillas, lo confirmamos con 5 semillas y 200 000 pasos, con y sin baseline, y lo comparamos con A2C y PPO.
+
+## Iteración 6 · `it06_final`
+
+**Hipótesis.** En la it05, la observación sin dirección (8 valores) llegó a 20,77 manzanas, pero solo con 2 semillas y 100 000 pasos. Creemos que la mejora es real y no suerte, y que con más pasos el agente puede mejorar algo más, aunque en la it05 ya se estancaba a partir de los 50 000 pasos.
+
+**Cambio.** Solo el presupuesto, para confirmar: el mismo diseño que la it05, pero con 5 semillas y 200 000 pasos. Sin baseline.
+
+    python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0-4 --steps 200000 --tag it06_final
+
+**Predicción** (antes de lanzar). Esperamos unas 20–23 manzanas, parecido a la it05 o un poco más, y que casi todas las partidas sigan acabando por cuerpo, porque el diseño no le da más información sobre su cuerpo. Con 5 semillas el intervalo debería ser fiable. Puede que alguna semilla se atasque, como pasó en la it03, y eso bajaría la media.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it06_final | REINFORCE | custom | sparse | 5 | 200.180 | 20,25 | [19,34, 21,15] | 20,29 | 0 % | 100 % | 0 % | pasos |
+
+La predicción se cumple: 20,25 manzanas, dentro de lo que esperábamos (20–23), y el 100 % de las partidas acaban por cuerpo. Ninguna semilla se atasca: todas terminan entre 17 y 23 manzanas (22,3 · 20,7 · 17,8 · 18,4 · 21,9). Duplicar los pasos apenas mejora: casi todas las semillas llegan a unas 17–21 manzanas hacia los 50 000 pasos y a partir de ahí se quedan en 18–22. La semilla 2 es la más lenta (11,9 a los 50 000 pasos), pero alcanza a las demás. Al verlo jugar comió 23, 21 y 14 manzanas, y las tres partidas acabaron por cuerpo.
+
+**Decisión.** Confirmamos nuestro diseño final: unas 20 manzanas por partida con 5 semillas. Como se estanca aunque entrene el doble, el límite no es el tiempo de entrenamiento sino la observación: no tiene información sobre su cuerpo más allá de la casilla de al lado. En la siguiente iteración confirmamos el mismo diseño con baseline, para comparar con y sin baseline con 5 semillas.
