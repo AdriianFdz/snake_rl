@@ -47,21 +47,30 @@ Acertamos: casi no come (0,31 manzanas) y el 100 % de las partidas acaban contra
 
 ---
 
-## Iteración 2 · `it02_…`
+## Iteración 2 · `it02_obs_propia`
 
-**Hipótesis.**
+**Hipótesis.** En la it01 el agente acababa el 100 % de las partidas contra la pared y giraba en cuadrados sin ir a por la manzana. Creemos que es porque la observación original no le dice ni dónde está el peligro ni hacia dónde queda la manzana. Si se lo damos directamente, debería aprender a esquivar la pared y a ir a por la manzana.
 
-**Cambio.**
+**Cambio.** Solo la observación: pasamos de la original a la nuestra (`--obs custom`). La recompensa sigue siendo `sparse`. Nuestra observación tiene 12 valores (0 o 1):
+- Peligro en cada una de las 4 direcciones: 1 si moverse ahí es chocar con la pared o con el cuerpo, 0 si no. Este rasgo lo calculamos nosotros a partir del estado del juego.
+- Dónde está la manzana respecto a la cabeza: a la izquierda, a la derecha, abajo o arriba.
+- Dirección actual de la serpiente.
 
-```
-python experiments_3/lab_3_3_reinforce.py … --tag it02_…
-```
+    ```
+    python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it02_obs_propia
+    ```
 
-**Predicción.**
+**Predicción** (antes de lanzar). Esperamos bastantes más manzanas que en la it01, unas 5–10 por partida. Creemos que casi no morirá contra la pared, porque ahora la ve. En cambio, aumentarán las muertes por cuerpo: al crecer, la serpiente se encerrará a sí misma, porque solo ve la casilla de al lado y no sabe si se está metiendo en un callejón sin salida.
 
 **Resultado.**
 
-**Decisión.**
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it02_obs_propia | REINFORCE | custom | sparse | 2 | 100.048 | 15,61 | [15,48, 15,73] | 15,61 | 0 % | 100 % | 0 % | obs |
+
+Mejora mucho más de lo que esperábamos: de 0,31 a 15,61 manzanas (predijimos 5–10). Acertamos en cómo acaban las partidas: ya no choca nunca con la pared y el 100 % de las partidas acaban contra su propio cuerpo. Las dos semillas se estancan en unas 15–16 manzanas a partir de los 50 000 pasos. Al verlo jugar comió 27, 12 y 10 manzanas, y las tres partidas acabaron por cuerpo. En dos de ellas la serpiente se enroscó sobre sí misma hasta quedarse encerrada sin salida.
+
+**Decisión.** Nos quedamos con nuestra observación. Ahora el límite es el cuerpo: como solo ve la casilla de al lado, cuando la serpiente es larga se mete en zonas cerradas y se encierra. En la siguiente iteración añadimos un rasgo que le dé información sobre el espacio libre alrededor, para que pueda evitar encerrarse.
 
 ---
 

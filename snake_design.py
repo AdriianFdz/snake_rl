@@ -47,12 +47,38 @@ class SnakeObservation(gym.ObservationWrapper):
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        raise NotImplementedError("TODO 6: define el espacio de observación")
+        self.observation_space = spaces.Box(low=0.0, high=1.0, shape=(12,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
-        raise NotImplementedError("TODO 6: construye la observación")
+        env = self.env.unwrapped
+        cabeza_x, cabeza_y = env.snake[0]
+        cuerpo = env.snake[:-1]
+        lista = []
 
+        # 1-4: peligro
+        for accion in range(4):
+            dx, dy = MOVES[accion]
+            x = cabeza_x + dx
+            y = cabeza_y + dy
+            pared = x < 0 or x >= env.grid_size or y < 0 or y >= env.grid_size
+            if pared or (x, y) in cuerpo:
+                lista.append(1.0)
+            else:
+                lista.append(0.0)
+
+        # 5-8: manzana
+        manzana_x, manzana_y = env.apple
+        lista.append(float(manzana_x < cabeza_x))
+        lista.append(float(manzana_x > cabeza_x))
+        lista.append(float(manzana_y > cabeza_y))
+        lista.append(float(manzana_y < cabeza_y))
+
+        # 9-12: direccion
+        for direccion in range(4):
+            lista.append(float(env.direction == direccion))
+
+        return np.array(lista, dtype=np.float32)
 
 # =========================================================================== TODO 7
 class SnakeReward(gym.Wrapper):
