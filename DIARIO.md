@@ -27,19 +27,23 @@ Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al f
 
 ## Iteración 1 · `it01_original`
 
-**Hipótesis.** ¿Qué creéis que limita al agente ahora mismo y por qué? Apoyaos en lo que habéis visto: causas de fin de partida, `--watch` o `--gif`.
+**Hipótesis.** Creemos que el agente va a aprender muy poco porque la observación original no le dice dónde están las paredes. Solo ve la posición de la cabeza, a qué distancia está la manzana, su longitud y sus últimas 30 acciones. Para no chocar tendría que deducir él solo, a partir de su posición, cuándo tiene una pared delante, y eso es difícil para una red pequeña en 100 000 pasos.
 
-**Cambio.** Una sola cosa. Comando exacto:
+**Cambio.** Ninguno: es el punto de partida.
 
-```
-python experiments_3/lab_3_3_reinforce.py --obs original --reward sparse --seeds 0,1 --steps 100000 --tag it01_original
-```
+    python lab_3_3_reinforce.py --obs original --reward sparse --seeds 0,1 --steps 100000 --tag it01_original
 
-**Predicción** (antes de lanzar). ¿Cuántas manzanas esperáis, más o menos? ¿Cambiará cómo acaban las partidas (pared, cuerpo, hambre)? ¿Por qué?
+**Predicción** (antes de lanzar). Esperamos casi 0 manzanas por partida, como mucho 1. Creemos que casi todas las partidas acabarán contra la pared y casi ninguna por hambre. El motivo es que el agente no ve la pared en la observación, así que chocará con ella mucho antes de llegar a los 144 pasos sin comer.
 
-**Resultado.** La fila de `diario.py` y lo que se ve al mirar jugar al agente.
+**Resultado.**
 
-**Decisión.** ¿Se queda o se descarta? ¿Qué probáis después y por qué?
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it01_original | REINFORCE | original | sparse | 2 | 100.065 | 0,31 | [0,30, 0,32] | 0,31 | 100 % | 0 % | 0 % | punto de partida |
+
+Acertamos: casi no come (0,31 manzanas) y el 100 % de las partidas acaban contra la pared. Al verlo jugar, la serpiente gira todo el rato haciendo cuadrados en vez de ir a por la manzana, y en algún momento se sale del cuadrado y choca contra la pared. En 3 partidas comió 0, 2 y 1 manzanas, y las tres acabaron en la pared.
+
+**Decisión.** Se queda como punto de partida. Como todas las partidas acaban contra la pared, el agente no está viendo el peligro. En la siguiente iteración cambiamos solo la observación por la nuestra (`--obs custom`), que le dice si moverse en cada dirección es mortal.
 
 ---
 
