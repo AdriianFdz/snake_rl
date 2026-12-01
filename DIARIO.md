@@ -74,4 +74,22 @@ Mejora mucho más de lo que esperábamos: de 0,31 a 15,61 manzanas (predijimos 5
 
 ---
 
-(Copiad la ficha para cada iteración nueva.)
+## Iteración 3 · `it03_casillas_libres`
+
+**Hipótesis.** En la it02 el 100 % de las partidas acababan contra el cuerpo, y al verlo jugar la serpiente se enroscaba sobre sí misma hasta quedarse encerrada. Creemos que es porque solo ve si la casilla de al lado está libre, pero no cuánto espacio tiene en cada dirección. Si sabe cuánto espacio libre hay, podrá evitar meterse en zonas cerradas.
+
+**Cambio.** Solo la observación: añadimos 4 valores con las casillas libres en línea recta en cada dirección, hasta la primera pared o trozo de cuerpo (normalizado entre 0 y 1). La observación pasa de 12 a 16 valores. Es un rasgo calculado: contamos casillas vacías en línea recta. Solo describe el estado, no le dice al agente qué hacer.
+
+    python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it03_casillas_libres
+
+**Predicción** (antes de lanzar). Esperamos una mejora pequeña, unas 18–20 manzanas. Las partidas seguirán acabando sobre todo por cuerpo, pero la serpiente debería encerrarse algo más tarde. No creemos que lo solucione del todo, porque en línea recta no se ven los huecos cerrados que quedan a los lados.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it03_casillas_libres | REINFORCE | custom | sparse | 2 | 100.034 | 8,08 | [0,20, 15,97] | 8,08 | 50 % | 50 % | 0 % | código de la observación |
+
+No se cumple la predicción: la media baja a 8,08, pero es engañosa: la semilla 0 llega a unas 16–20 manzanas y sigue muriendo por cuerpo, como en la it02, mientras que la semilla 1 se atasca desde el principio en 0,2 manzanas y siempre choca contra la pared. Por eso el intervalo es tan grande. Al verlo jugar, la serpiente sigue sin tener en cuenta su cuerpo cuando crece: va directa a la manzana como si el camino estuviera libre y acaba chocándose con su propio cuerpo.
+
+**Decisión.** Descartamos las casillas libres: en la semilla que aprende no hay una mejora clara frente a la it02, la otra semilla no aprende nada, y al verla jugar sigue encerrándose con su cuerpo porque en línea recta no ve los huecos cerrados. Volvemos a la observación de la it02. Además, que una semilla se atasque nos hace pensar que REINFORCE tiene mucha varianza, así que en la siguiente iteración probamos el baseline.
