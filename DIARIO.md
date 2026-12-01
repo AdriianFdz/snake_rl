@@ -93,3 +93,25 @@ Mejora mucho más de lo que esperábamos: de 0,31 a 15,61 manzanas (predijimos 5
 No se cumple la predicción: la media baja a 8,08, pero es engañosa: la semilla 0 llega a unas 16–20 manzanas y sigue muriendo por cuerpo, como en la it02, mientras que la semilla 1 se atasca desde el principio en 0,2 manzanas y siempre choca contra la pared. Por eso el intervalo es tan grande. Al verlo jugar, la serpiente sigue sin tener en cuenta su cuerpo cuando crece: va directa a la manzana como si el camino estuviera libre y acaba chocándose con su propio cuerpo.
 
 **Decisión.** Descartamos las casillas libres: en la semilla que aprende no hay una mejora clara frente a la it02, la otra semilla no aprende nada, y al verla jugar sigue encerrándose con su cuerpo porque en línea recta no ve los huecos cerrados. Volvemos a la observación de la it02. Además, que una semilla se atasque nos hace pensar que REINFORCE tiene mucha varianza, así que en la siguiente iteración probamos el baseline.
+
+## Iteración 4 · `it04_baseline`
+
+**Hipótesis.** En la it03 una de las dos semillas se quedó atascada desde el principio y no aprendió nada. Creemos que es porque REINFORCE tiene mucha varianza: cada partida da un retorno muy distinto y el gradiente es muy ruidoso. Con un baseline (una red que aprende cuánto se espera ganar desde cada estado), el agente solo refuerza las acciones que salen mejor de lo esperado, así que el aprendizaje debería ser más estable.
+
+**Cambio.** Solo el baseline (`--baseline`), respecto a la it02 (misma observación de 12 valores y recompensa `sparse`). Como la it03 se descartó, comparamos con la it02 y no con la it03.
+
+    python lab_3_3_reinforce.py --obs custom --reward sparse --baseline --seeds 0,1 --steps 100000 --tag it04_baseline
+
+**Predicción** (antes de lanzar). Esperamos más o menos las mismas manzanas que en la it02 (unas 15–17), pero con las dos semillas más parecidas y aprendiendo algo más rápido. Las partidas seguirán acabando casi todas por cuerpo, porque el baseline no le da más información sobre su cuerpo.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it04_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.020 | 14,40 | [13,10, 15,70] | 14,40 | 2 % | 98 % | 0 % | baseline, código de la observación |
+
+La predicción se cumple solo en parte. Come más o menos lo mismo que en la it02 (14,40 frente a 15,61) y los intervalos se solapan, así que no hay una diferencia clara. Las semillas no salen más parecidas que en la it02, pero sí aprende algo más rápido al principio: a los 25 000 pasos la semilla 0 ya come 14,4 manzanas (en la it02, 7,9). Las partidas siguen acabando casi todas por cuerpo. Al verlo jugar comió 20, 12 y 15 manzanas, y las tres acabaron por cuerpo.
+
+En "Cambia" sale también "código de la observación" porque la fila anterior es la it03, que descartamos. Respecto a la it02, el único cambio es el baseline.
+
+**Decisión.** Con 2 semillas no podemos decir si el baseline ayuda o no. Lo dejamos para la confirmación con 5 semillas, donde compararemos con y sin baseline. Creemos que el efecto es pequeño porque sin baseline ya normalizamos los retornos (les restamos la media), que es como un baseline sencillo. En la siguiente iteración hacemos la ablación de nuestra observación, sin baseline, para medir cuánto aporta cada rasgo.
