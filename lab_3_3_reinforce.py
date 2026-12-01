@@ -201,8 +201,24 @@ def policy_loss(episodes: list[dict], gamma: float, value_net: ValueNet | None =
       - loss_v = error cuadrático medio entre v̂(Sₜ) y Gₜ.
       - Decidid y justificad en el informe si normalizáis G, Â o ninguno.
     """
-    # TODO 4 / TODO 5
-    raise NotImplementedError("TODO 4: policy_loss")
+    # TODO 4: REINFORCE vanilla (sin baseline)
+    if value_net is not None:
+        raise NotImplementedError("TODO 5: baseline")
+
+    lista = []
+    lista_notas = []
+    for ep in episodes:
+        lista.append(ep["log_probs"])
+        lista_notas.append(reward_to_go(ep["rewards"], gamma))
+
+    log_probs = torch.cat(lista)
+    returns = torch.cat(lista_notas)
+
+    if normalize:
+        returns = (returns - returns.mean()) / (returns.std(unbiased=False) + 1e-8)
+
+    loss_pi = -(log_probs * returns).mean()
+    return loss_pi, None
 
 
 # =========================================================================== (hecho)
