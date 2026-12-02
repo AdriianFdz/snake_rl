@@ -157,3 +157,23 @@ En «Cambia» sale «baseline» porque la fila anterior es la it04. Respecto a l
 La predicción se cumple: 20,25 manzanas, dentro de lo que esperábamos (20–23), y el 100 % de las partidas acaban por cuerpo. Ninguna semilla se atasca: todas terminan entre 17 y 23 manzanas (22,3 · 20,7 · 17,8 · 18,4 · 21,9). Duplicar los pasos apenas mejora: casi todas las semillas llegan a unas 17–21 manzanas hacia los 50 000 pasos y a partir de ahí se quedan en 18–22. La semilla 2 es la más lenta (11,9 a los 50 000 pasos), pero alcanza a las demás. Al verlo jugar comió 23, 21 y 14 manzanas, y las tres partidas acabaron por cuerpo.
 
 **Decisión.** Confirmamos nuestro diseño final: unas 20 manzanas por partida con 5 semillas. Como se estanca aunque entrene el doble, el límite no es el tiempo de entrenamiento sino la observación: no tiene información sobre su cuerpo más allá de la casilla de al lado. En la siguiente iteración confirmamos el mismo diseño con baseline, para comparar con y sin baseline con 5 semillas.
+
+## Iteración 7 · `it07_final_baseline`
+
+**Hipótesis.** En la it04, con 2 semillas, el baseline no mejoró de forma clara. Creemos que el efecto es pequeño porque sin baseline ya normalizamos los retornos (les restamos la media), que es como un baseline sencillo. Con 5 semillas queremos comprobar si de verdad hay diferencia.
+
+**Cambio.** Solo el baseline (`--baseline`), respecto a la it06: el mismo diseño, 5 semillas y 200 000 pasos.
+
+    python lab_3_3_reinforce.py --obs custom --reward sparse --baseline --seeds 0-4 --steps 200000 --tag it07_final_baseline
+
+**Predicción** (antes de lanzar). Esperamos más o menos las mismas manzanas que en la it06 (unas 18–21), con intervalos que se solapan, y quizá algo más rápido al principio, como pasó en la it04. Las partidas seguirán acabando casi todas por cuerpo.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it07_final_baseline | REINFORCE + baseline | custom | sparse | 5 | 200.019 | 18,14 | [16,27, 20,01] | 18,14 | 0 % | 100 % | 0 % | baseline |
+
+La predicción se cumple: Al final come algo menos que sin baseline (18,14 frente a 20,25), pero los intervalos se solapan, así que no hay una diferencia clara en el resultado final. Donde sí se nota es al principio: con baseline, 4 de las 5 semillas ya comen entre 12 y 18 manzanas a los 25 000 pasos, mientras que sin baseline solo lo conseguía 1 de 5. Las partidas siguen acabando el 100% por cuerpo. Al verlo jugar (`--watch` con la semilla 0) comió 25, 20 y 26 manzanas, y las tres acabaron por cuerpo.
+
+**Decisión.** Nos quedamos con la versión sin baseline (it06) como diseño final. Con baseline aprende antes (a los 25 000 pasos, 4 de 5 semillas ya comen 12–18 manzanas, frente a 1 de 5 sin baseline), pero al final come algo menos (18,14 frente a 20,25) y los intervalos se solapan, así que no aporta una mejora clara. Creemos que el efecto es pequeño por lo que suponíamos en la hipótesis: al normalizar los retornos ya restamos la media, que funciona como un baseline sencillo. Las dos versiones se estancan en un techo parecido, unas 18–20 manzanas, con el 100 % de las partidas acabando por cuerpo, y en la it06 duplicar los pasos tampoco lo mejoró. Por eso creemos que el límite es la observación, que no tiene información sobre el cuerpo más allá de la casilla de al lado, y no el algoritmo. En la siguiente iteración lo comprobamos comparando con A2C y PPO con el mismo diseño: si también se quedan en unas 20 manzanas, el límite es la observación.
