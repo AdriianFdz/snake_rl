@@ -177,3 +177,24 @@ La predicción se cumple: 20,25 manzanas, dentro de lo que esperábamos (20–23
 La predicción se cumple: Al final come algo menos que sin baseline (18,14 frente a 20,25), pero los intervalos se solapan, así que no hay una diferencia clara en el resultado final. Donde sí se nota es al principio: con baseline, 4 de las 5 semillas ya comen entre 12 y 18 manzanas a los 25 000 pasos, mientras que sin baseline solo lo conseguía 1 de 5. Las partidas siguen acabando el 100% por cuerpo. Al verlo jugar (`--watch` con la semilla 0) comió 25, 20 y 26 manzanas, y las tres acabaron por cuerpo.
 
 **Decisión.** Nos quedamos con la versión sin baseline (it06) como diseño final. Con baseline aprende antes (a los 25 000 pasos, 4 de 5 semillas ya comen 12–18 manzanas, frente a 1 de 5 sin baseline), pero al final come algo menos (18,14 frente a 20,25) y los intervalos se solapan, así que no aporta una mejora clara. Creemos que el efecto es pequeño por lo que suponíamos en la hipótesis: al normalizar los retornos ya restamos la media, que funciona como un baseline sencillo. Las dos versiones se estancan en un techo parecido, unas 18–20 manzanas, con el 100 % de las partidas acabando por cuerpo, y en la it06 duplicar los pasos tampoco lo mejoró. Por eso creemos que el límite es la observación, que no tiene información sobre el cuerpo más allá de la casilla de al lado, y no el algoritmo. En la siguiente iteración lo comprobamos comparando con A2C y PPO con el mismo diseño: si también se quedan en unas 20 manzanas, el límite es la observación.
+
+## Iteración 8 · `it08_ref`
+
+**Hipótesis.** En la it06 y la it07 REINFORCE se estanca en unas 18–20 manzanas con y sin baseline, y siempre muere por cuerpo. Creemos que el límite es la observación y no el algoritmo: si es así, A2C y PPO con el mismo diseño también se quedarán en un número parecido.
+
+**Cambio.** Solo el algoritmo: A2C y PPO de Stable-Baselines3, con sus hiperparámetros por defecto, el mismo diseño (observación de 8 valores, recompensa `sparse`), 5 semillas y 200 000 pasos.
+
+    python lab_3_3_referencia_sb3.py --obs custom --reward sparse --seeds 0-4 --steps 200000 --tag it08_ref
+
+**Predicción** (antes de lanzar). Esperamos que PPO llegue a unas 19–22 manzanas, parecido a REINFORCE, y que A2C se quede algo por debajo (unas 15–19), porque con los valores por defecto actualiza con muy pocos pasos y suele ser más inestable. En los dos casos las partidas seguirán acabando casi todas por cuerpo.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it08_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 21,69 | [20,28, 22,74] | 22,16 | 0 % | 100 % | 0 % | algoritmo |
+| it08_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 23,33 | [20,54, 25,29] | 24,19 | 0 % | 100 % | 0 % | algoritmo |
+
+La predicción se cumple solo en parte: Acertamos en que las partidas siguen acabando el 100 % por cuerpo, pero los dos algoritmos comen más de lo que esperábamos. PPO llega a 23,33 manzanas frente a las 20,25 de REINFORCE (it06); los intervalos se solapan solo un poco ([20,54, 25,29] frente a [19,34, 21,15]) y el IQM es claramente mayor (24,19 frente a 20,29). Además aprende muy rápido: a los 25 000 pasos todas sus semillas ya comen entre 19 y 26 manzanas, cuando REINFORCE sin baseline solo lo conseguía en 1 de 5. Su intervalo es ancho porque la semilla 2 baja al final de 24 a 18 manzanas. A2C no queda por debajo de REINFORCE, como predijimos, sino algo por encima (21,69), aunque los intervalos se solapan. A2C aprende más despacio que PPO (11–14 manzanas a los 25 000 pasos), pero sus curvas siguen subiendo al final: tres semillas pasan de unas 19–20 a 22–23 manzanas en los últimos 50 000 pasos. Este script no guarda los modelos, así que no hemos podido verlo jugar con `--watch`.
+
+**Decisión.** La hipótesis se cumple solo en parte. El algoritmo sí importa algo: con el mismo diseño, PPO come unas 3 manzanas más que REINFORCE y aprende mucho antes. Creemos que es porque reutiliza cada partida en varias actualizaciones, limita cuánto cambia la política en cada paso y usa un crítico para reducir la varianza. Pero el límite principal sigue siendo la observación: con los tres algoritmos el 100 % de las partidas acaban por cuerpo, porque el agente solo ve la casilla de al lado y no puede saber que se está encerrando. Para mejorar de verdad, el siguiente cambio tendría que darle a la observación más información sobre su cuerpo, no cambiar de algoritmo.
