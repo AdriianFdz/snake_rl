@@ -23,6 +23,22 @@ Iteraciones obligatorias (en el orden que queráis, salvo la primera):
 
 Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al final.
 
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it01_original | REINFORCE | original | sparse | 2 | 100.065 | 0,31 | [0,30, 0,32] | 0,31 | 100 % | 0 % | 0 % | punto de partida |
+| it02_obs_propia | REINFORCE | custom | sparse | 2 | 100.048 | 15,61 | [15,48, 15,73] | 15,61 | 0 % | 100 % | 0 % | obs |
+| it03_casillas_libres | REINFORCE | custom | sparse | 2 | 100.034 | 8,08 | [0,20, 15,97] | 8,08 | 50 % | 50 % | 0 % | código de la observación |
+| it04_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.020 | 14,40 | [13,10, 15,70] | 14,40 | 2 % | 98 % | 0 % | baseline, código de la observación |
+| it05_ablacion_sin_direccion | REINFORCE | custom | sparse | 2 | 100.862 | 19,59 | [18,77, 20,42] | 19,59 | 1 % | 99 % | 0 % | baseline, código de la observación |
+| it06_final | REINFORCE | custom | sparse | 5 | 200.180 | 20,25 | [19,34, 21,15] | 20,29 | 0 % | 100 % | 0 % | pasos |
+| it07_final_baseline | REINFORCE + baseline | custom | sparse | 5 | 200.019 | 18,14 | [16,27, 20,01] | 18,14 | 0 % | 100 % | 0 % | baseline |
+| it08_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 21,69 | [20,28, 22,74] | 22,16 | 0 % | 100 % | 0 % | algoritmo |
+| it08_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 23,33 | [20,54, 25,29] | 24,19 | 0 % | 100 % | 0 % | algoritmo |
+| it09_ventana_5x5 | REINFORCE | custom | sparse | 2 | 100.348 | 2,99 | [0,25, 5,73] | 2,99 | 0 % | 0 % | 100 % | algoritmo, código de la observación, pasos |
+| it10_recompensa_propia | REINFORCE | custom | custom | 2 | 100.900 | 1,33 | [1,23, 1,42] | 1,33 | 1 % | 4 % | 95 % | recompensa |
+
+Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas. Las filas con 2 semillas son exploración; las conclusiones van con 5.
+
 ---
 
 ## Iteración 1 · `it01_original`
@@ -220,3 +236,49 @@ No se cumple la predicción: en vez de mejorar, cae de 19,59 manzanas (it05) a 2
 En «Cambia» salen «algoritmo» y «pasos» porque la fila anterior es la de PPO de la it08. Respecto a la it05, el único cambio es la observación.
 
 **Decisión.** No descartamos todavía la ventana. Hace lo que buscábamos: las muertes por cuerpo pasan del 99 % (it05) al 0 %. Pero el agente ha aprendido a no morir en lugar de a comer: con la recompensa sparse morir cuesta −1 y acabar por hambre no cuesta nada, así que se queda en un óptimo local dando vueltas sin chocar hasta que se acaba el tiempo. Puede que también influya que ahora la posición de la manzana son solo 4 de las 28 entradas, y que a la red le cueste más encontrar esa señal. En la siguiente iteración mantenemos la misma observación y cambiamos solo la recompensa, para penalizar también el hambre. Si así come más que en la it05, el límite era la recompensa, si no, descartamos la ventana y volvemos a la observación de la it05.
+
+## Iteración 10 · `it10_recompensa_propia`
+
+**Hipótesis.** Hasta ahora todas las iteraciones han usado la recompensa `sparse`: +1 al comer, −1 al chocar y 0 en el resto. En la it09, las muertes por cuerpo bajaron del 99 % al 0 %, pero el 100 % de las partidas acabaron por hambre y el agente apenas comía. La semilla 0 se quedó en 0,2–0,3 manzanas durante todo el entrenamiento. Creemos que es culpa de la recompensa: como chocar cuesta −1 y quedarse sin comer no cuesta nada, dar vueltas sin chocar es un estado seguro y, por tanto, el agente se queda en ese punto en vez de arriesgarse a ir a por la manzana. Si cada paso sin comer tiene un coste, dar vueltas deja de ser gratis y, en consecuencia, comer pasa a ser relevante.
+
+**Cambio.** Solo la recompensa, respecto a la it09: pasamos de `sparse` a nuestra recompensa. La observación es la misma (28 valores) y sin baseline.
+
+| Situación | `sparse` (it01–it09) | Nuestra recompensa (it10) |
+|---|---|---|
+| Comer una manzana | +1 | +1 |
+| Chocar (pared o cuerpo) | −1 | −1 |
+| Paso sin comer ni chocar | 0 | −1/144 |
+| Morir de hambre | 0 | −1 en total (144 × −1/144) |
+
+El 144 es el límite de pasos sin comer del entorno (12 × 12): el coste por paso se calcula como 1 / `max_hunger`.
+
+Por qué elegimos esta recompensa y no otras:
+- Castigo progresivo y no solo un −1 al morir de hambre. Un castigo aplicado únicamente al llegar a los 144 pasos solo lo notarían las partidas que terminan por hambre. Por eso, repartimos el castigo entre todos los pasos, de modo que cualquier partida note el coste de tardar en comer. Por ejemplo, comer en 10 pasos en lugar de en 40 supone ahorrar aproximadamente −0,2 de castigo.
+- Chocar nunca sale más barato que seguir vivo. El castigo total por hambre está limitado a −1, igual que el castigo por chocar. Así, chocar para ahorrarse el castigo de hambre que le queda nunca compensa: como mucho se ahorraría −1, que es lo mismo que cuesta chocar. Si utilizáramos un coste mayor por paso, morir de hambre costaría más que chocar y el agente podría aprender a chocarse a propósito para evitar seguir acumulando castigo.
+- No usamos el shaping por distancia a la manzana. No utilizamos el modo distance del entorno ni una recompensa basada directamente en acercarse a la manzana. Como la serpiente se mueve en cuatro direcciones, cada movimiento modifica la distancia Manhattan exactamente en +1 o −1. Por eso, la recompensa acumulada durante un tramo hasta comer depende casi únicamente de la distancia inicial y no tanto de las decisiones del agente. Como REINFORCE aprende utilizando el retorno completo de la partida, esta recompensa funciona más como un baseline que como una pista nueva. Además, incentiva ir en línea recta hacia la manzana, que es precisamente lo que hacía que la serpiente se encerrara con su propio cuerpo en las iteraciones it02–it08.
+
+No cambiamos qué es bueno (comer) ni qué es malo (chocar): solo quitamos el refugio de no hacer nada. Para medir si mejora seguimos usando las manzanas por partida y no el retorno, porque el retorno cambia al cambiar la recompensa.
+
+    python lab_3_3_reinforce.py --obs custom --reward custom --seeds 0,1 --steps 100000 --tag it10_recompensa_propia
+
+**Predicción** (antes de lanzar). Esperamos que las muertes por hambre bajen del 100 % a menos del 15 % y que las manzanas suban mucho respecto a la it09 (2,99), hasta unas 12–20. También esperamos que la semilla 0 no se quede atascada en 0,2 manzanas como en la it09. Creemos que las muertes por cuerpo vuelven a aparecer y serán la causa principal (60–90 %), porque ahora tiene prisa por comer y la ventana solo ve 2 casillas alrededor. Aun así, esperamos menos muertes por cuerpo que en la it05 (99 %). No esperamos superar con claridad a la it05 (19,59) con solo 100 000 pasos, porque la red tiene 28 entradas y aprende más despacio. 
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it10_recompensa_propia | REINFORCE | custom | custom | 2 | 100.900 | 1,33 | [1,23, 1,42] | 1,33 | 1 % | 4 % | 95 % | recompensa |
+
+No se cumple la predicción. Esperábamos que las muertes por hambre bajaran a menos del 15 % y unas 12–20 manzanas, pero:
+- Come aún menos que en la it09: 1,33 manzanas frente a 2,99.
+- Las partidas siguen acabando casi todas por hambre: el 95 %, frente al 100 % de la it09.
+
+Las dos semillas siguen el mismo patrón. Al principio mueren contra la pared. En cuanto aprenden a no chocar, pasan a dar vueltas hasta morir de hambre y en la última evaluación las dos acaban el 100 % de las partidas por hambre.
+
+Ninguna llega a aprender a comer:
+- **Semilla 0:** 0,15 → 0,2 → 1,4 → 2,2 → 0,65 manzanas a los 0, 25 000, 50 000, 75 000 y 100 000 pasos.
+- **Semilla 1:** 0 → 1,35 → 0,35 → 1,55 → 1,8 manzanas.
+
+La semilla 0 ya no se queda clavada en 0,2 manzanas como en la it09, pero tampoco pasa de 2,2. La semilla 1 come menos que en la it09 (4–6,5), aunque puede ser azar: al cambiar la recompensa, cada semilla entrena por un camino distinto. El retorno sí sube algo (de −0,9 a valores entre −0,4 y 0,8), pero las manzanas no, así que el agente ha mejorado su retorno sin aprender a comer más.
+
+**Decisión.** Descartamos la ventana de 5 × 5. Aunque la recompensa penaliza morir de hambre, el agente sigue dando vueltas alrededor de la manzana sin comérsela. Creemos que el problema está en la observación: de sus 28 entradas, solo 4 indican dónde está la manzana, por lo que aprende antes a evitar peligros que a buscar comida. Volvemos a la observación de la it05 (8 valores). En la siguiente iteración probamos nuestra recompensa sobre esa observación para comprobar si realmente mejora el aprendizaje. No aumentamos el castigo por hambre para evitar que el agente pueda aprender a chocar a propósito.

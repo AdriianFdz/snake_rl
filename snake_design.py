@@ -103,11 +103,21 @@ class SnakeReward(gym.Wrapper):
     más del diario. Si la cambiáis, comprobad que las manzanas suben, no solo el retorno.
     """
 
+    # Recompensa de la it10: "hambre progresiva".
+    # Sobre la "sparse" (+1 al comer, −1 al chocar), cada paso sin comer cuesta
+    # 1 / max_hunger (1/144 en el tablero de 12 × 12). Si llega a morir de hambre
+    # (144 pasos sin comer) ha pagado en total −1, lo mismo que chocar:
+    #   - dar vueltas sin comer deja de ser gratis (problema de la it09);
+    #   - comer antes ahorra castigo, en todas las partidas y no solo al final;
+    #   - chocar a propósito nunca sale más barato que seguir vivo (sin efecto cobra).
+    HAMBRE_TOTAL = 1.0     # lo que cuesta en total un tramo de hambre completo
+
     def step(self, action):
+        manzanas_antes = self.env.unwrapped.score
         obs, reward, terminated, truncated, info = self.env.step(action)
-        # TODO 7: modificad `reward` usando el estado de self.env.unwrapped e `info`.
-        if truncated:
-            reward = reward - 1.0
+        comio = info["score"] > manzanas_antes
+        if not terminated and not comio:            # paso normal o corte por hambre
+            reward -= self.HAMBRE_TOTAL / self.env.unwrapped.max_hunger
         return obs, reward, terminated, truncated, info
 
 
