@@ -47,7 +47,7 @@ class SnakeObservation(gym.ObservationWrapper):
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        self.observation_space = spaces.Box(low=0.0, high=1.0, shape=(28,), dtype=np.float32)
+        self.observation_space = spaces.Box(low=0.0, high=1.0, shape=(8,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
@@ -77,17 +77,6 @@ class SnakeObservation(gym.ObservationWrapper):
         # 9-12: direccion
         '''for direccion in range(4):
             lista.append(float(env.direction == direccion))'''
-
-        # 9-28: casillas ocupadas alrededor de la cabeza (ventana 5x5)
-        ocupadas = set(cuerpo)
-        for dy in range(-2, 3):
-            for dx in range(-2, 3):
-                if abs(dx) + abs(dy) <= 1:  # la cabeza y sus 4 vecinas ya están en el peligro
-                    continue
-                x = cabeza_x + dx
-                y = cabeza_y + dy
-                fuera = x < 0 or x >= env.grid_size or y < 0 or y >= env.grid_size
-                lista.append(float(fuera or (x, y) in ocupadas))
 
         return np.array(lista, dtype=np.float32)
 
