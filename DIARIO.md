@@ -36,6 +36,8 @@ Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al f
 | it08_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 23,33 | [20,54, 25,29] | 24,19 | 0 % | 100 % | 0 % | algoritmo |
 | it09_ventana_5x5 | REINFORCE | custom | sparse | 2 | 100.348 | 2,99 | [0,25, 5,73] | 2,99 | 0 % | 0 % | 100 % | algoritmo, código de la observación, pasos |
 | it10_recompensa_propia | REINFORCE | custom | custom | 2 | 100.900 | 1,33 | [1,23, 1,42] | 1,33 | 1 % | 4 % | 95 % | recompensa |
+| it11_recompensa_obs8 | REINFORCE | custom | custom | 2 | 100.494 | 15,25 | [12,23, 18,27] | 15,25 | 0 % | 84 % | 16 % | código de la observación |
+| it12_confirmacion | REINFORCE | custom | custom | 5 | 200.380 | 19,19 | [16,57, 21,81] | 19,18 | 0 % | 100 % | 0 % | pasos |
 
 Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas. Las filas con 2 semillas son exploración; las conclusiones van con 5.
 
@@ -311,3 +313,30 @@ A los 50 000 pasos, la semilla 0 estaba atascada en el mismo punto de la it09 y 
 **Decisión.** Nuestra recompensa no mejora a `sparse` con la observación de la it05. Al final come lo mismo o algo menos (17,5–18,5 manzanas frente a 18,0–19,7) y en una semilla tarda más en aprender. Creemos que es porque, con esta observación, el hambre no era lo que limitaba al agente, ya que en la it05 ninguna partida acababa por hambre. Castigar cada paso sin comer solo le mete prisa, pero no le da información sobre su cuerpo, que es lo que le mata en el 100 % de las partidas. Además, el castigo por paso hace que al principio, cuando todavía no sabe comer, todas las partidas den un retorno negativo muy parecido. Esto puede ser la razón de que la semilla 0 se quedara un tiempo dando vueltas antes de aprender a comer.
 
 Con 2 semillas no podemos asegurar si nuestra recompensa es igual o algo peor que `sparse`: una semilla lenta mueve mucho la media, como ha pasado aquí. En la siguiente iteración lo confirmamos con 5 semillas y 200 000 pasos, con el mismo diseño, para compararlo con la it06.
+
+## Iteración 12 · `it12_confirmacion`
+
+**Hipótesis.** En la it11 nuestra recompensa no mejoró a `sparse` con la observación de la it05. Al final las dos semillas comían 17,5–18,5 manzanas, frente a 18,0–19,7 en la it05 y la semilla 0 tardó más en aprender porque pasó un tiempo dando vueltas hasta morir de hambre. Pero con 2 semillas no podemos saber si nuestra recompensa es igual o algo peor que `sparse`, porque una semilla lenta mueve mucho la media. Creemos que, con 5 semillas y más pasos, se verá que las dos recompensas llegan al mismo techo.
+
+**Cambio.** Solo el presupuesto, para confirmar: el mismo diseño que la it11 (observación de 8 valores de la it05, nuestra recompensa y sin baseline), pero con 5 semillas y 200 000 pasos. Es lo mismo que hicimos de la it05 a la it06, así que la comparamos con la it06, que es el mismo diseño con `sparse`.
+
+    python lab_3_3_reinforce.py --obs custom --reward custom --seeds 0-4 --steps 200000 --tag it12_confirmacion
+
+**Predicción** (antes de lanzar). Esperamos unas 18–21 manzanas, con un intervalo que se solape con el de la it06 ([19,34, 21,15]), así que no habrá una diferencia clara con `sparse`. Creemos que el 100 % de las partidas acabará por cuerpo, como en la it06. Puede que alguna semilla tarde más en aprender, como la semilla 0 de la it11 y que las semillas salgan más diferentes entre sí que en la it06, con un intervalo más ancho.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it06_final | REINFORCE | custom | sparse | 5 | 200.180 | 20,25 | [19,34, 21,15] | 20,29 | 0 % | 100 % | 0 % | punto de partida |
+| it12_confirmacion | REINFORCE | custom | custom | 5 | 200.380 | 19,19 | [16,57, 21,81] | 19,18 | 0 % | 100 % | 0 % | recompensa |
+
+La predicción se cumple. Nuestra recompensa alcanza 19,19 manzanas, dentro del rango esperado (18–21), pero no mejora claramente a `sparse`, ya que ambos intervalos se solapan. Además, presenta mayor variabilidad entre semillas:
+- **Con nuestra recompensa (it12):** 16,1 · 20,0 · 15,3 · 21,4 · 23,1 manzanas.
+- **Con `sparse` (it06):** 20,3 · 21,3 · 18,9 · 19,3 · 21,5 manzanas.
+
+Aunque nuestra recompensa facilita ligeramente el aprendizaje inicial, algunas semillas se atascan. La semilla 0 no aprende a comer hasta los 75.000 pasos y la semilla 2 se estanca en unas 15 manzanas. Aumentar los pasos tampoco aporta mejoras significativas. Como en la it06, el 100 % de las partidas termina por colisión con el propio cuerpo.
+
+**Decisión.** Descartamos nuestra recompensa y mantenemos el diseño de la it06: observación de 8 valores, recompensa `sparse` y sin baseline. Ambas recompensas ofrecen resultados similares, pero `sparse` es más estable.
+
+Las iteraciones 9 a 12 confirman que el principal límite no es la recompensa, sino la observación. El agente no dispone de información suficiente sobre su cuerpo para evitar encerrarse. La ventana de 5 × 5 de la it09 evitaba estas colisiones, pero sus 28 entradas dificultaban encontrar la comida. PPO (it08) alcanza unas 23 manzanas, aunque también termina siempre por colisión con el cuerpo. Por tanto, como posible línea de trabajo futuro, planteamos mejorar la información sobre el cuerpo en la observación sin perder la señal que indica dónde está la comida.
