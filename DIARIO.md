@@ -1,7 +1,8 @@
 # Diario de iteraciones · REINFORCE en el Snake
 
-Nombre:
-Uso de asistentes de IA (para qué y en qué partes):
+Nombre: Xabier Urrutia, Adrián Fernández, Erik Coruña y Hugo Rey
+
+Uso de asistentes de IA (para qué y en qué partes): Hemos usado Claude (Anthropic) para entender el código y los conceptos de RL y preparar el entorno, revisar los TODO 1–5 y escribir su código, analizar los resultados de los logs y redactar borradores del diario, que revisábamos antes de usarlos. Las decisiones, las propuestas de ideas, las predicciones finales y lo que observamos al ver jugar al agente son de autoria propia.
 
 ## Reglas
 
@@ -21,8 +22,6 @@ Iteraciones obligatorias (en el orden que queráis, salvo la primera):
 
 ## Tabla resumen
 
-Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al final.
-
 | Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | it01_original | REINFORCE | original | sparse | 2 | 100.065 | 0,31 | [0,30, 0,32] | 0,31 | 100 % | 0 % | 0 % | punto de partida |
@@ -40,6 +39,15 @@ Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al f
 | it12_confirmacion | REINFORCE | custom | custom | 5 | 200.380 | 19,19 | [16,57, 21,81] | 19,18 | 0 % | 100 % | 0 % | pasos |
 
 Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas. Las filas con 2 semillas son exploración; las conclusiones van con 5.
+
+La última columna la genera diario.py comparando cada fila con la de encima, pero algunas iteraciones parten de otra anterior. it04 parte de la it02 (solo añade el baseline, porque la it03 se descartó). it05 también parte de la it02 (solo quita la dirección, sin baseline). it09 parte de la it05 (solo cambia la observación por la ventana 5 × 5; la fila de encima es PPO). En las demás, la referencia es la fila anterior. Cada iteración cambia una sola variable respecto a su referencia, como se explica en su ficha.
+
+**Cadena de diagnóstico:** En cada paso miramos cómo acababan las partidas y vimos jugar al agente para decidir qué cambiar:
+
+- it01: el 100 % acaba contra la pared, porque la observación original no ve el peligro → it02 añade el peligro y la manzana (de 0,31 a 15,61 manzanas, 0 % pared).
+- it02–it08: el cuello de botella pasa a ser el cuerpo (98–100 %), y ni el baseline, ni más pasos, ni A2C/PPO lo cambian → el límite es la observación, no el algoritmo.
+- it09: atacamos el cuerpo con la ventana 5 × 5 y las muertes por cuerpo bajan del 99 % al 0 %. Pero aparece un nuevo cuello de botella, el hambre (100 %): al verla jugar, la serpiente recorre el tablero sin ir a por la manzana.
+- it10–it12: atacamos el hambre con la recompensa propia. Con la observación de 8 valores llega al mismo techo que sparse → el límite vuelve a ser el cuerpo.
 
 ---
 
