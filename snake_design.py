@@ -47,11 +47,38 @@ class SnakeObservation(gym.ObservationWrapper):
     def __init__(self, env: gym.Env):
         super().__init__(env)
         # TODO 6: definid self.observation_space (spaces.Box con low, high, shape y dtype=np.float32).
-        raise NotImplementedError("TODO 6: define el espacio de observación")
+        self.observation_space = spaces.Box(low=0.0, high=1.0, shape=(8,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         # TODO 6: construid la observación a partir de self.env.unwrapped (ignorad `obs` si queréis).
-        raise NotImplementedError("TODO 6: construye la observación")
+        env = self.env.unwrapped
+        cabeza_x, cabeza_y = env.snake[0]
+        cuerpo = env.snake[:-1]
+        lista = []
+
+        # 1-4: peligro
+        for accion in range(4):
+            dx, dy = MOVES[accion]
+            x = cabeza_x + dx
+            y = cabeza_y + dy
+            pared = x < 0 or x >= env.grid_size or y < 0 or y >= env.grid_size
+            if pared or (x, y) in cuerpo:
+                lista.append(1.0)
+            else:
+                lista.append(0.0)
+
+        # 5-8: manzana
+        manzana_x, manzana_y = env.apple
+        lista.append(float(manzana_x < cabeza_x))
+        lista.append(float(manzana_x > cabeza_x))
+        lista.append(float(manzana_y > cabeza_y))
+        lista.append(float(manzana_y < cabeza_y))
+
+        # 9-12: direccion
+        '''for direccion in range(4):
+            lista.append(float(env.direction == direccion))'''
+
+        return np.array(lista, dtype=np.float32)
 
 
 # =========================================================================== TODO 7
@@ -65,10 +92,21 @@ class SnakeReward(gym.Wrapper):
     más del diario. Si la cambiáis, comprobad que las manzanas suben, no solo el retorno.
     """
 
+    # Recompensa de la it10: "hambre progresiva".
+    # Sobre la "sparse" (+1 al comer, −1 al chocar), cada paso sin comer cuesta
+    # 1 / max_hunger (1/144 en el tablero de 12 × 12). Si llega a morir de hambre
+    # (144 pasos sin comer) ha pagado en total −1, lo mismo que chocar:
+    #   - dar vueltas sin comer deja de ser gratis (problema de la it09);
+    #   - comer antes ahorra castigo, en todas las partidas y no solo al final;
+    #   - chocar a propósito nunca sale más barato que seguir vivo (sin efecto cobra).
+    HAMBRE_TOTAL = 1.0     # lo que cuesta en total un tramo de hambre completo
+
     def step(self, action):
+        manzanas_antes = self.env.unwrapped.score
         obs, reward, terminated, truncated, info = self.env.step(action)
-        # TODO 7: modificad `reward` usando el estado de self.env.unwrapped e `info`.
-        raise NotImplementedError("TODO 7: define tu recompensa")
+        comio = info["score"] > manzanas_antes
+        if not terminated and not comio:            # paso normal o corte por hambre
+            reward -= self.HAMBRE_TOTAL / self.env.unwrapped.max_hunger
         return obs, reward, terminated, truncated, info
 
 

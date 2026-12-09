@@ -174,11 +174,17 @@ class ValueNet(nn.Module):
     def __init__(self, obs_dim: int, hidden: int = 64):
         super().__init__()
         # TODO 5: MLP con 2 capas ocultas (tanh) y una salida escalar.
-        raise NotImplementedError("TODO 5: define la red de valor")
+        self.layers = nn.Sequential(
+            nn.Linear(obs_dim, hidden),
+            nn.Tanh(),
+            nn.Linear(hidden, hidden),
+            nn.Tanh(),
+            nn.Linear(hidden, 1)
+        )
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
         # TODO 5: devuelve un tensor [B] (ojo con la última dimensión).
-        raise NotImplementedError("TODO 5: forward de la red de valor")
+        return self.layers(obs).squeeze(-1)
 
 
 # =========================================================================== TODO 4 y 5
@@ -201,9 +207,32 @@ def policy_loss(episodes: list[dict], gamma: float, value_net: ValueNet | None =
       - loss_v = error cuadrático medio entre v̂(Sₜ) y Gₜ.
       - Decidid y justificad en el informe si normalizáis G, Â o ninguno.
     """
-    # TODO 4 / TODO 5
-    raise NotImplementedError("TODO 4: policy_loss")
+    # TODO 4: REINFORCE vanilla (sin baseline)
 
+    lista = []
+    lista_notas = []
+    lista_obs = []
+    for ep in episodes:
+        lista.append(ep["log_probs"])
+        lista_notas.append(reward_to_go(ep["rewards"], gamma))
+        lista_obs.append(ep["obs"])
+
+    log_probs = torch.cat(lista)
+    returns = torch.cat(lista_notas)
+    obs = torch.cat(lista_obs)
+
+    weights = returns
+    loss_v = None
+    if value_net is not None:
+        values = value_net(obs)
+        weights = returns - values.detach()
+        loss_v = ((values - returns) ** 2).mean()
+
+    if normalize:
+        weights = (weights - weights.mean()) / (weights.std(unbiased=False) + 1e-8)
+
+    loss_pi = -(log_probs * weights).mean()
+    return loss_pi, loss_v
 
 # =========================================================================== (hecho)
 def make_env(args) -> gym.Env:
